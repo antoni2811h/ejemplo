@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mediplus — Gestión de Inventario</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --light-blue:#d9f0ff; /* azul claro */
+      --mint:#bff3d9; /* verde menta */
+      --accent:#0b6fa6; /* azul medio */
+      --muted:#6b7280;
+      --card-shadow: 0 8px 24px rgba(2,6,23,0.08);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--light-blue) 0%, #ffffff 60%);color:#07304b;min-height:100vh}
+
+    header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:64px;height:64px;background:linear-gradient(135deg,var(--mint),var(--light-blue));border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:var(--card-shadow)}
+    .logo svg{width:44px;height:44px}
+    h1{margin:0;font-size:20px}
+    .slogan{font-size:12px;color:var(--muted)}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    button, .btn{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;box-shadow:0 6px 18px rgba(11,111,166,0.18)}
+    .btn.ghost{background:transparent;color:var(--accent);box-shadow:none;border:1px solid rgba(11,111,166,0.12)}
+
+    main{max-width:1200px;margin:20px auto;padding:20px}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+
+    /* Sidebar / Admin panel */
+    .card{background:rgba(255,255,255,0.9);border-radius:14px;padding:16px;box-shadow:var(--card-shadow)}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+    input, select{width:100%;padding:10px;border-radius:10px;border:1px solid #e6eef6;margin-top:6px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .product-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .product-card{background:white;border-radius:10px;padding:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06);display:flex;flex-direction:column;gap:8px}
+    .pc-top{display:flex;gap:12px;align-items:center}
+    .pc-img{width:56px;height:56px;border-radius:8px;background:linear-gradient(180deg,var(--light-blue),#fff);display:flex;align-items:center;justify-content:center}
+    .tag{font-size:12px;padding:6px;border-radius:10px;background:var(--mint);display:inline-block}
+
+    .meta{font-size:13px;color:var(--muted)}
+    .price{font-weight:700;color:var(--accent)}
+
+    .row{display:flex;gap:8px;align-items:center}
+    .searchbar{display:flex;gap:8px}
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+
+    footer{max-width:1200px;margin:20px auto;padding:18px;text-align:center;color:var(--muted)}
+
+    /* responsive */
+    @media (max-width:900px){.grid{grid-template-columns:1fr}.brand h1{font-size:16px}.logo{width:52px;height:52px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden>
+        <!-- simple pill + cross logo -->
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="18" width="52" height="28" rx="14" fill="white" opacity="0.9"/>
+          <path d="M32 20v24M20 32h24" stroke="#0b6fa6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Mediplus</h1>
+        <div class="slogan">Para mejorar tu salud, siempre está Mediplus</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="small">Rol:</div>
+      <select id="roleSelect" title="Selecciona rol">
+        <option value="guest">Invitado</option>
+        <option value="employee">Empleado</option>
+        <option value="admin">Administrador</option>
+      </select>
+      <button id="logoutBtn" class="btn ghost">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <aside>
+        <div class="card" id="panelLeft">
+          <h3>Panel de administración</h3>
+          <p class="small">(Solo disponible para administrador. Cambia el rol en la parte superior)</p>
+
+          <hr/>
+
+          <form id="productForm">
+            <input type="hidden" id="editId">
+            <label>Nombre comercial *</label>
+            <input id="name" placeholder="Ej: Ibuprofeno 400mg" required>
+
+            <label>Principio activo *</label>
+            <input id="active" placeholder="Ej: Ibuprofeno" required>
+
+            <label>Presentación *</label>
+            <input id="presentation" placeholder="Tabletas, jarabe, crema" required>
+
+            <label>Concentración *</label>
+            <input id="concentration" placeholder="400 mg" required>
+
+            <label>Laboratorio *</label>
+            <input id="laboratory" placeholder="Ej: PharmaLab" required>
+
+            <label>Categoría *</label>
+            <select id="category">
+              <option value="Analgésicos">Analgésicos</option>
+              <option value="Antibióticos">Antibióticos</option>
+              <option value="Antihistamínicos">Antihistamínicos</option>
+              <option value="Vitaminas">Vitaminas</option>
+            </select>
+
+            <label>Precio (COP) *</label>
+            <input id="price" type="number" min="0" step="0.01" required>
+
+            <label>Agregar lote (número y caducidad) *</label>
+            <div style="display:flex;gap:8px">
+              <input id="lotNumber" placeholder="Lote" style="flex:1">
+              <input id="expiry" type="date" style="width:140px">
+              <input id="lotQty" type="number" min="1" placeholder="Cant." style="width:90px">
+            </div>
+
+            <label>Stock mínimo para alertas</label>
+            <input id="minStock" type="number" min="1" value="10">
+
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="saveBtn" class="btn" type="submit">Guardar producto</button>
+              <button id="clearBtn" class="btn ghost" type="button">Limpiar</button>
+            </div>
+          </form>
+
+          <hr/>
+          <h4>Alertas</h4>
+          <div id="alerts" class="small"></div>
+
+          <hr/>
+          <h4>Misión</h4>
+          <p class="small">Mejorar la gestión de inventario así de tal manera brindar una mejor atención de calidad al cliente.</p>
+          <h4>Visión</h4>
+          <p class="small">Queremos lograr que el cliente tenga orden en su inventario y así ir creciendo a medida de las exigencias del cliente.</p>
+          <h4>Valores</h4>
+          <p class="small">Respeto · Amabilidad · Transparencia</p>
+        </div>
+      </aside>
+
+      <section>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="searchbar">
+                <input id="searchInput" placeholder="Buscar por nombre, principio activo, laboratorio..." style="padding:10px;border-radius:10px;border:1px solid #e6eef6;width:520px">
+                <select id="filterCategory"><option value="">Todas las categorías</option><option>Analgésicos</option><option>Antibióticos</option><option>Antihistamínicos</option><option>Vitaminas</option></select>
+                <button id="clearFilters" class="btn ghost">Limpiar</button>
+              </div>
+              <div class="filters small" style="margin-top:8px">
+                <label>Buscar por vencimiento (días)</label>
+                <input id="expiryDays" type="number" placeholder="Ej: 60" style="width:120px">
+                <button id="applyExpiry" class="btn ghost">Aplicar</button>
+              </div>
+            </div>
+
+            <div style="text-align:right">
+              <div class="small">Carrito</div>
+              <div id="cartShort">0 items — $0</div>
+              <button id="openCart" class="btn">Abrir carrito</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+        <div id="productGrid" class="product-list"></div>
+
+        <div style="height:12px"></div>
+        <div class="card">
+          <h4>Historial de movimientos</h4>
+          <div id="history" class="small"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Cart Modal (simple) -->
+  <div id="cartModal" style="display:none;position:fixed;inset:0;background:rgba(3,16,30,0.35);align-items:center;justify-content:center;padding:20px">
+    <div style="background:white;border-radius:12px;padding:18px;max-width:720px;width:100%">
+      <h3>Carrito</h3>
+      <div id="cartItems"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <div class="small">Total: <span id="cartTotal">$0</span></div>
+        <div>
+          <button id="checkoutBtn" class="btn">Pagar</button>
+          <button id="closeCart" class="btn ghost">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="small">Hecho con ❤️ para el Proyecto Integrador — Mediplus. Paleta: Azul claro · Verde menta · Blanco</div>
+  </footer>
+
+  <script>
+    /***********************
+     * Simple client-side inventory app
+     * - localStorage persistence
+     * - roles: admin / employee / guest
+     * - product with lots and expiries
+     * - duplicate prevention
+     * - stock & expiry alerts
+     ***********************/
+
+    /* Utilities */
+    const $ = id => document.getElementById(id);
+    const now = () => new Date();
+    const daysBetween = (a,b) => Math.ceil((new Date(b) - new Date(a))/(1000*60*60*24));
+
+    /* Data store helpers */
+    const DB_KEY = 'mediplus_db_v1';
+    function loadDB(){
+      const raw = localStorage.getItem(DB_KEY);
+      return raw ? JSON.parse(raw) : {products:[], history:[], settings:{lowThreshold:10}};
+    }
+    function saveDB(db){ localStorage.setItem(DB_KEY,JSON.stringify(db)); }
+
+    let DB = loadDB();
+
+    /* Roles */
+    const roleSelect = $('roleSelect');
+    function setRole(r){ roleSelect.value = r; renderForRole(); }
+    roleSelect.addEventListener('change',()=>{ renderForRole(); });
+
+    $('logoutBtn').addEventListener('click', ()=>{ setRole('guest'); alert('Sesión cerrada. Rol: Invitado'); });
+
+    function renderForRole(){
+      const role = roleSelect.value;
+      document.getElementById('productForm').style.display = role==='admin' ? 'block' : 'none';
+      $('panelLeft').querySelector('h3').textContent = role==='admin' ? 'Panel de administración' : 'Panel de consulta';
+    }
+
+    /* Product model helpers */
+    function productId(){ return 'P' + Date.now().toString(36).toUpperCase().slice(-6); }
+
+    function findDuplicateIndex(prod){
+      return DB.products.findIndex(p=> p.name.trim().toLowerCase()===prod.name.trim().toLowerCase() && p.presentation===prod.presentation && p.concentration===prod.concentration && p.laboratory.trim().toLowerCase()===prod.laboratory.trim().toLowerCase());
+    }
+
+    function totalStock(p){ return p.lots.reduce((s,l)=>s + Number(l.qty),0); }
+
+    /* Form handling */
+    $('productForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      if(roleSelect.value!=='admin'){ alert('Solo administradores pueden agregar/editar productos. Cambia el rol.'); return; }
+
+      // read fields
+      const editId = $('editId').value || null;
+      const name = $('name').value.trim();
+      const active = $('active').value.trim();
+      const presentation = $('presentation').value.trim();
+      const concentration = $('concentration').value.trim();
+      const laboratory = $('laboratory').value.trim();
+      const category = $('category').value;
+      const price = parseFloat($('price').value) || 0;
+      const lotNumber = $('lotNumber').value.trim();
+      const expiry = $('expiry').value;
+      const lotQty = parseInt($('lotQty').value) || 0;
+      const minStock = parseInt($('minStock').value) || 10;
+
+      // validations RN3: all mandatory
+      if(!name||!active||!presentation||!concentration||!laboratory||!price||!lotNumber||!expiry||lotQty<=0){
+        alert('Debe completar todos los campos obligatorios y agregar un lote con cantidad y fecha de caducidad.');
+        return;
+      }
+
+      const newProduct = {name, active, presentation, concentration, laboratory, category, price, minStock, lots:[{lot:lotNumber, expiry, qty:lotQty}], id: editId || productId(), createdAt: new Date().toISOString() };
+
+      if(editId){
+        // edit existing: update fields, append lot if new
+        const idx = DB.products.findIndex(p=>p.id===editId);
+        if(idx===-1){ alert('Producto no encontrado'); return; }
+        // update basic fields
+        DB.products[idx] = {...DB.products[idx], name, active, presentation, concentration, laboratory, category, price, minStock};
+        // append lot
+        DB.products[idx].lots.push({lot:lotNumber, expiry, qty:lotQty});
+        DB.history.unshift({type:'editar',productId:editId,when:new Date().toISOString(),user:roleSelect.value,info:'Edición y agregado de lote '+lotNumber});
+        saveDB(DB); clearForm(); renderAll(); alert('Producto actualizado y lote agregado.');
+      } else {
+        // RN4 prevent duplicates
+        if(findDuplicateIndex(newProduct)!==-1){ alert('No se permiten duplicados (nombre+presentación+concentración+laboratorio).'); return; }
+        DB.products.unshift(newProduct);
+        DB.history.unshift({type:'crear',productId:newProduct.id,when:new Date().toISOString(),user:roleSelect.value,info:'Producto creado con lote '+lotNumber});
+        saveDB(DB); clearForm(); renderAll(); alert('Producto creado.');
+      }
+    });
+
+    function clearForm(){ $('productForm').reset(); $('editId').value = ''; }
+    $('clearBtn').addEventListener('click', clearForm);
+
+    /* Render products */
+    function renderAll(){
+      renderProducts(); renderAlerts(); renderHistory(); renderCartShort();
+    }
+
+    function renderProducts(){
+      const grid = $('productGrid'); grid.innerHTML = '';
+      const q = $('searchInput').value.trim().toLowerCase();
+      const cat = $('filterCategory').value;
+      const expiryDays = parseInt($('expiryDays').value) || null;
+
+      DB.products.forEach(p=>{
+        // compute next expiry and stock
+        const nonZeroLots = p.lots.filter(l=>l.qty>0);
+        const nextExpiry = nonZeroLots.length? nonZeroLots.reduce((a,b)=> (new Date(a.expiry) < new Date(b.expiry) ? a : b)).expiry : null;
+        const stock = totalStock(p);
+
+        // filters
+        if(cat && p.category !== cat) return;
+        if(q){
+          const hay = [p.name,p.active,p.laboratory,p.category].join(' ').toLowerCase(); if(!hay.includes(q)) return;
+        }
+        if(expiryDays){ if(!nextExpiry) return; if(daysBetween(now(), nextExpiry) > expiryDays) return; }
+
+        const card = document.createElement('div'); card.className='product-card';
+        const top = document.createElement('div'); top.className='pc-top';
+        const img = document.createElement('div'); img.className='pc-img'; img.textContent = p.name.split(' ')[0];
+        const meta = document.createElement('div');
+        meta.innerHTML = `<div style="font-weight:700">${escapeHtml(p.name)}</div><div class="meta">${escapeHtml(p.presentation)} · ${escapeHtml(p.concentration)} — ${escapeHtml(p.laboratory)}</div>`;
+        top.appendChild(img); top.appendChild(meta);
+        card.appendChild(top);
+
+        const priceRow = document.createElement('div'); priceRow.className='row'; priceRow.innerHTML = `<div class="price">$${Number(p.price).toFixed(2)}</div><div class="meta">Stock: ${stock}</div>`;
+        card.appendChild(priceRow);
+
+        const extras = document.createElement('div'); extras.className='meta'; extras.innerHTML = `Próximo vencimiento: ${nextExpiry ? (new Date(nextExpiry)).toLocaleDateString() : '---'}`;
+        card.appendChild(extras);
+
+        const actions = document.createElement('div'); actions.style.display='flex'; actions.style.gap='8px'; actions.style.marginTop='8px';
+
+        const addCart = document.createElement('button'); addCart.className='btn ghost'; addCart.textContent='Agregar';
+        addCart.onclick = ()=>{ if(stock<=0){ alert('No hay stock disponible (RN7)'); return;} addToCart(p.id); };
+        actions.appendChild(addCart);
+
+        if(roleSelect.value==='admin'){
+          const edit = document.createElement('button'); edit.className='btn'; edit.textContent='Editar'; edit.onclick = ()=>{ loadProductForEdit(p.id); };
+          const del = document.createElement('button'); del.className='btn ghost'; del.textContent='Eliminar'; del.onclick = ()=>{ deleteProduct(p.id); };
+          actions.appendChild(edit); actions.appendChild(del);
+        }
+
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function loadProductForEdit(id){
+      const p = DB.products.find(x=>x.id===id); if(!p) return; $('editId').value = p.id; $('name').value = p.name; $('active').value = p.active; $('presentation').value = p.presentation; $('concentration').value = p.concentration; $('laboratory').value = p.laboratory; $('category').value = p.category; $('price').value = p.price; $('minStock').value = p.minStock || 10; window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function deleteProduct(id){
+      // RN5: only delete if not linked to active transactions — for demo, we'll check history for sales
+      const hasSale = DB.history.some(h=>h.productId===id && h.type==='venta');
+      if(hasSale && !confirm('Este producto está vinculado a ventas registradas. ¿Desea eliminarlo de todas formas?')) return;
+      DB.products = DB.products.filter(p=>p.id!==id);
+      DB.history.unshift({type:'eliminar',productId:id,when:new Date().toISOString(),user:roleSelect.value,info:'Producto eliminado'});
+      saveDB(DB); renderAll(); alert('Producto eliminado.');
+    }
+
+    /* Alerts */
+    function renderAlerts(){
+      const out = $('alerts'); out.innerHTML='';
+      const lines = [];
+      DB.products.forEach(p=>{
+        const stock = totalStock(p);
+        if(stock < (p.minStock || DB.settings.lowThreshold || 10)) lines.push(`Bajo stock: ${p.name} — unidades ${stock}`);
+        // upcoming expiry in 60 days RN12
+        const soon = p.lots.filter(l=>l.qty>0 && daysBetween(now(), l.expiry) <= 60);
+        soon.forEach(l=> lines.push(`Vence pronto (${l.lot}): ${p.name} — ${new Date(l.expiry).toLocaleDateString()}`));
+      });
+      out.innerHTML = lines.length ? ('<ul>' + lines.map(x=>`<li>${x}</li>`).join('') + '</ul>') : '<div class="small">Sin alertas por ahora.</div>';
+    }
+
+    /* History */
+    function renderHistory(){
+      const el = $('history'); el.innerHTML = '';
+      DB.history.slice(0,30).forEach(h=>{
+        const d = new Date(h.when).toLocaleString();
+        const line = `<div>${d} — <strong>${h.user}</strong> — ${h.type} — ${h.info || ''}</div>`;
+        el.innerHTML += line;
+      });
+    }
+
+    /* Cart & Sales */
+    let CART = JSON.parse(localStorage.getItem('med_cart')||'{}');
+    function addToCart(productId){
+      if(!CART[productId]) CART[productId]=0; CART[productId] += 1; localStorage.setItem('med_cart', JSON.stringify(CART)); renderCartShort(); alert('Producto agregado al carrito'); }
+    function renderCartShort(){
+      const entries = Object.entries(CART); let items = 0, total = 0;
+      entries.forEach(([id,q])=>{ const p = DB.products.find(x=>x.id===id); if(p){ items += q; total += q * p.price; }});
+      $('cartShort').textContent = `${items} items — $${total.toFixed(2)}`;
+    }
+
+    $('openCart').addEventListener('click', ()=>{ renderCartModal(); $('cartModal').style.display='flex'; });
+    $('closeCart').addEventListener('click', ()=>{ $('cartModal').style.display='none'; });
+
+    function renderCartModal(){
+      const ct = $('cartItems'); ct.innerHTML=''; let total=0;
+      for(const [id,q] of Object.entries(CART)){
+        const p = DB.products.find(x=>x.id===id); if(!p) continue;
+        const div = document.createElement('div'); div.style.display='flex'; div.style.justifyContent='space-between'; div.style.padding='8px 0';
+        div.innerHTML = `<div>${p.name} x ${q}</div><div>$${(p.price*q).toFixed(2)}</div>`;
+        ct.appendChild(div); total += p.price*q;
+      }
+      $('cartTotal').textContent = `$${total.toFixed(2)}`;
+    }
+
+    $('checkoutBtn').addEventListener('click', ()=>{
+      if(roleSelect.value==='guest'){ alert('Debes iniciar sesión como empleado o administrador para registrar ventas.'); return; }
+      // Validate stock and expiry per product, then reduce from earliest expiry lots
+      for(const [id,q] of Object.entries(CART)){
+        const p = DB.products.find(x=>x.id===id); if(!p) continue;
+        let needed = q;
+        // prevent selling expired (RN11)
+        const expiredLot = p.lots.find(l=>l.qty>0 && new Date(l.expiry) < now());
+        if(expiredLot){ alert('No se pueden vender productos vencidos: ' + p.name + ' (lote ' + expiredLot.lot + ')'); return; }
+        const avail = totalStock(p);
+        if(avail < needed){ alert('No hay suficiente stock para ' + p.name + ' (Disponible: ' + avail + ')'); return; }
+      }
+      // commit sale
+      for(const [id,q] of Object.entries(CART)){
+        const p = DB.products.find(x=>x.id===id); if(!p) continue;
+        let needed = q;
+        // sort lots by expiry asc to consume earliest
+        p.lots.sort((a,b)=> new Date(a.expiry) - new Date(b.expiry));
+        for(const lot of p.lots){
+          if(needed<=0) break;
+          const take = Math.min(lot.qty, needed);
+          lot.qty -= take; needed -= take;
+        }
+        DB.history.unshift({type:'venta',productId:p.id,when:new Date().toISOString(),user:roleSelect.value,info:'Venta de '+q+' unidades'});
+      }
+      saveDB(DB); CART = {}; localStorage.removeItem('med_cart'); renderAll(); $('cartModal').style.display='none'; alert('Venta registrada con éxito. Stock actualizado.');
+    });
+
+    /* Search & filters */
+    $('searchInput').addEventListener('input', debounce(()=>renderProducts(), 300));
+    $('filterCategory').addEventListener('change', ()=>renderProducts());
+    $('clearFilters').addEventListener('click', ()=>{ $('searchInput').value=''; $('filterCategory').value=''; $('expiryDays').value=''; renderProducts(); });
+    $('applyExpiry').addEventListener('click', ()=>renderProducts());
+
+    function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }}
+
+    /* seed demo data if empty */
+    if(DB.products.length===0){
+      DB.products = [
+        {id:productId(),name:'Ibuprofeno 400mg',active:'Ibuprofeno',presentation:'Tabletas',concentration:'400mg',laboratory:'PharmaLab',category:'Analgésicos',price:1200,minStock:10,lots:[{lot:'L1001',expiry:addDays(120),qty:50},{lot:'L1002',expiry:addDays(30),qty:8}]},
+        {id:productId(),name:'Paracetamol 500mg',active:'Paracetamol',presentation:'Tabletas',concentration:'500mg',laboratory:'SaludGen',category:'Analgésicos',price:800,minStock:12,lots:[{lot:'L2001',expiry:addDays(400),qty:120}]}
+      ];
+      DB.history.unshift({type:'seed',when:new Date().toISOString(),user:'system',info:'Datos demo creados'});
+      saveDB(DB);
+    }
+
+    function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+
+    /* load app */
+    renderForRole(); renderAll();
+
+    // small UX: allow quick role login for demo by double-clicking role selector
+    roleSelect.addEventListener('dblclick', ()=>{
+      const r = prompt('Entrar como (admin/employee/guest)'); if(r) setRole(r);
+    });
+
+    // small helper to show DB in console for power users
+    window.__mediplus = {DB, save: ()=>{ saveDB(DB); alert('Guardado'); }};
+  </script>
+</body>
+</html>
